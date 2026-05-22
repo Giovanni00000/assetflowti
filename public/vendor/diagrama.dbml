@@ -1,0 +1,20 @@
+Table responsabilidad_equipos{
+id int [pk, increment]
+numero_documento varchar
+equipo varchar
+cantidad int
+marca_modelo varchar
+serie_mac varchar
+correlativo_ti varchar
+nombre_empleado varchar
+fecha_contratacion date
+puesto varchar
+ubicacion varchar
+identidad_empleado varchar
+lugar_firma varchar
+fecha_firma date
+firma_colaborador varchar
+firma_entregadoTI varchar
+firma_autorizado varchar
+
+}
