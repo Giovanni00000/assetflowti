@@ -25,7 +25,7 @@ return new class extends Migration
             $table->date('Fin_Garantia');
             $table->string('Host_Name');
             $table->string('Empleado_Asignado');
-            $table->string('Equipo_Aquilado');
+            $table->string('Equipo_Alquilado');
             $table->string('Estado');
             $table->string('Mantenimiento_Por');
             $table->date('Fecha_Mantenimiento');

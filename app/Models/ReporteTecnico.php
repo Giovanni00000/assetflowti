@@ -7,24 +7,33 @@ use Illuminate\Database\Eloquent\Model;
 
 class ReporteTecnico extends Model
 {
-    protected $fillable = [
+    protected $table='reporte_tecnicos';
+
+    protected $fillable=[
         'fecha_reporte',
-        'codigo_empleado',
-        'nombre_empleado',
-        'centro_costo',
-        'departamento',
-        'sociedad',
-        'equipo',
-        'marca',
-        'modelo',
-        'serie',
+        'empleado_id',
+        'equipo_id',
         'tecnico_responsable',
-        'numero_activo',
         'requiere_cambio',
-        'correlativo_ti',
         'detalle_problema',
         'detalle_solucion',
         'firma_jefesoporte',
-        'firma_jefeinfraestructura',
+        'firma_jefeinfraestructura'
     ];
+
+    public function empleado()
+    {
+        return $this->belongsTo(
+            Empleado::class,
+            'empleado_id'
+        );
+    }
+
+    public function equipo()
+    {
+        return $this->belongsTo(
+            Equipo::class,
+            'equipo_id'
+        );
+    }
 }

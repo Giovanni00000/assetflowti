@@ -1,7 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\DepartamentoController;
+use App\Http\Controllers\PuestoController;
+use App\Http\Controllers\TipoEquipoController;
+use App\Http\Controllers\EquipoController;
 Route::get('/', function () {
     return view('auth.login');
 });
@@ -33,10 +36,35 @@ Route::delete('/admin/ResponsabilidadEquipos/{id}', [App\Http\Controllers\Respon
 
 
 
-//MODULO INVENTARIO RUTAS
-Route::get('/admin/inventario', [App\Http\Controllers\InventarioController::class, 'index'])->name('inventarios.index')->middleware('auth');
-Route::get('/admin/inventario/create', [App\Http\Controllers\InventarioController::class, 'create'])->name('inventarios.create')->middleware('auth');
-Route::post('/admin/inventario', [App\Http\Controllers\InventarioController::class, 'store'])->name('inventarios.store')->middleware('auth');
+
+
+//MODULO AGREGAR EMPLEADOS
+Route::get('/admin/empleados', [App\Http\Controllers\EmpleadoController::class, 'index'])->name('empleados.index')->middleware('auth');
+Route::get('/admin/empleados/create', [App\Http\Controllers\EmpleadoController::class, 'create'])->name('empleados.create')->middleware('auth');
+Route::post('/admin/empleados/create', [App\Http\Controllers\EmpleadoController::class, 'store'])->name('empleados.store')->middleware('auth');
+Route::get('/admin/empleados/{id}/edit', [App\Http\Controllers\EmpleadoController::class, 'edit'])->name('empleados.edit')->middleware('auth');
+Route::get('/admin/empleados/{id}/show', [App\Http\Controllers\EmpleadoController::class, 'show'])->name('empleados.show')->middleware('auth');
+Route::put('/admin/empleados/{id}', [App\Http\Controllers\EmpleadoController::class, 'update'])->name('empleados.update')->middleware('auth');
+Route::delete('/admin/empleados/{id}', [App\Http\Controllers\EmpleadoController::class, 'destroy'])->name('empleados.destroy')->middleware('auth');
+
+
+//DEPARTAMENTO,PUESTOS Y EQUIPOS
+Route::resource('/admin/departamentos', DepartamentoController::class)->except(['create', 'edit', 'show']);
+Route::resource('/admin/puestos', PuestoController::class)->except(['create', 'edit', 'show']);
+Route::resource('/admin/tipos_equipo',TipoEquipoController::class)->except(['create','edit','show']);
+Route::get('/admin/equipos',[App\Http\Controllers\EquipoController::class, 'index'])->name('equipos.index')->middleware('auth');
+Route::get('/admin/equipos/create',[App\Http\Controllers\EquipoController::class, 'create'])->name('equipos.create')->middleware('auth');
+Route::post('/admin/equipos/create',[App\Http\Controllers\EquipoController::class, 'store'])->name('equipos.store')->middleware('auth');
+Route::get('/admin/equipos/{id}/edit', [App\Http\Controllers\EquipoController::class, 'edit'])->name('equipos.edit')->middleware('auth');
+Route::delete('/admin/equipos/{id}', [App\Http\Controllers\EquipoController::class, 'destroy'])->name('equipos.destroy')->middleware('auth');
+Route::put('/admin/equipos/{id}', [App\Http\Controllers\EquipoController::class, 'update'])->name('equipos.update')->middleware('auth');
+
+
+
+//MODULO INVENTARIO BODEGA RUTAS
+Route::get('/admin/inventarios', [App\Http\Controllers\InventarioController::class, 'index'])->name('inventarios.index')->middleware('auth');
+Route::get('/admin/inventarios/create', [App\Http\Controllers\InventarioController::class, 'create'])->name('inventarios.create')->middleware('auth');
+Route::post('/admin/inventarios', [App\Http\Controllers\InventarioController::class, 'store'])->name('inventarios.store')->middleware('auth');
 Route::get('/admin/inventarios/{id}/edit', [App\Http\Controllers\InventarioController::class, 'edit'])->name('inventarios.edit')->middleware('auth');
 Route::put('/admin/inventarios/{id}', [App\Http\Controllers\InventarioController::class, 'update'])->name('inventarios.update')->middleware('auth');
 Route::delete('/admin/inventarios/{id}', [App\Http\Controllers\InventarioController::class, 'destroy'])->name('inventarios.destroy')->middleware('auth');

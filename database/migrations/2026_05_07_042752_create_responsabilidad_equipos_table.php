@@ -14,18 +14,22 @@ return new class extends Migration
         Schema::create('responsabilidad_equipos', function (Blueprint $table) {
             $table->id();
             $table->string('numero_documento')->nullable();
+            $table->date('fecha');
+    //$table->string('equipo');
+    //$table->integer('cantidad')->default(1);
 
-    $table->string('equipo');
-    $table->integer('cantidad')->default(1);
+    //$table->string('marca_modelo');
+    //$table->string('serie_mac');
 
-    $table->string('marca_modelo');
-    $table->string('serie_mac');
-
-    $table->string('correlativo_ti');
-    $table->string('observaciones');
-
-    $table->string('nombre_empleado');
-    $table->date('fecha_contratacion');
+    //$table->string('correlativo_ti');
+    //ESTE CAMPO DE OBSERVACION ESTABA COMENTADO,LO DESCOMENTE PORQUE EN LA TABLA TENGO UN CAMPO CREADO MANUALMENTE
+    $table->string('observacion');
+     $table->foreignId('empleado_id')
+                ->constrained('empleados')
+                ->cascadeOnUpdate()
+                ->restrictOnDelete();
+    //$table->string('nombre_empleado');
+    //$table->date('fecha_contratacion');
 
     $table->string('puesto');
 

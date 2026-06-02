@@ -15,29 +15,35 @@ return new class extends Migration
             $table->id();
              $table->date('fecha_reporte');
 
-    $table->string('codigo_empleado');
+     $table->foreignId('empleado_id')
+                ->constrained('empleados')
+                ->cascadeOnUpdate()
+                ->restrictOnDelete();
 
-    $table->string('nombre_empleado');
+    $table->foreignId('equipo_id')
+                ->constrained('equipos')
+                ->cascadeOnUpdate()
+                ->restrictOnDelete();
 
-    $table->string('centro_costo');
+    //$table->string('centro_costo');
 
-    $table->string('departamento');
+    //$table->string('departamento');
 
-    $table->string('equipo');
+    //$table->string('equipo');
 
-    $table->string('marca');
+    //$table->string('marca');
 
-    $table->string('modelo');
+    //$table->string('modelo');
 
-    $table->string('serie');
+    //$table->string('serie');
 
-    $table->string('sociedad');
+    //$table->string('sociedad');
 
     $table->string('tecnico_responsable');
 
-    $table->string('correlativo_ti');
+    //$table->string('correlativo_ti');
 
-    $table->string('numero_activo');
+    //$table->string('numero_activo');
 
     $table->enum('requiere_cambio', ['Si', 'No'])->default('No');
 

@@ -1,251 +1,215 @@
 <?php
 
 namespace App\Http\Controllers;
-use Barryvdh\DomPDF\Facade\Pdf;
+
 use App\Models\ResponsabilidadEquipo;
-use GrahamCampbell\ResultType\Success;
+use App\Models\Empleado;
+use App\Models\Equipo;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+
 class ResponsabilidadEquipoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        $constancias = ResponsabilidadEquipo::all(); // Obtiene todas las constancias de aceptación de equipo de la base de datos
-        return view('admin.ResponsabilidadEquipos.index', compact('constancias')); // Retorna la vista para la constancia de aceptación de equipo
+        // Cargamos la relación del empleado para mostrar su nombre en el listado
+        $constancias = ResponsabilidadEquipo::with('empleado','equipos.tipo')->get();
+        return view('admin.ResponsabilidadEquipos.index', compact('constancias'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view ('admin.ResponsabilidadEquipos.create'); // Retorna la vista para crear una nueva constancia de aceptación de equipo
+        // Traemos los empleados y los equipos disponibles con sus tipos
+        $empleados = Empleado::select('id', 'nombre', 'codigo_empleado')->get();
+        $equipos = Equipo::with('tipo')->where('estado', 'Disponible')->get();
+
+        return view('admin.ResponsabilidadEquipos.create', compact('empleados', 'equipos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        request()->validate([
-            'numero_documento' => 'required',
-            'equipo' => 'required',
-            'cantidad' => 'required|integer',
-            'marca_modelo' => 'required',
-            'serie_mac' => 'required',
-            'correlativo_ti' => 'required',
+        $request->validate([
+            'numero_documento'   => 'required|unique:responsabilidad_equipos,numero_documento',
+            'fecha'              => 'required|date',
             
-            'nombre_empleado' => 'required',
-            'fecha_contratacion' => 'required|date',
-            "puesto" => 'required',
-            'puesto' => 'required',
-            'ubicacion' => 'required',
-            'identidad_empleado' => 'required',
-            'lugar_firma' => 'required',
-            'fecha_firma' => 'required|date',
-            'firma_colaborador' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'firma_entregadoTI' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'firma_autorizado' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'empleado_id'        => 'required|exists:empleados,id',
+            'equipos'            => 'required|array|min:1',
+            'equipos.*.id'       => 'required|exists:equipos,id',
+            'equipos.*.estado'   => 'required|string',
+            'equipos.*.obs'      => 'nullable|string',
+            'lugar_firma'        => 'nullable|string',
+            'fecha_firma'        => 'nullable|date',
+            'observacion'      => 'nullable|string',
+            'firma_colaborador'  => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'firma_entregadoTI'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'firma_autorizado'   => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
-        $constancia = new ResponsabilidadEquipo();
-        $constancia->numero_documento = $request->numero_documento;
-        $constancia->equipo = $request->equipo;
-        $constancia->cantidad = $request->cantidad;
-        $constancia->marca_modelo = $request->marca_modelo;
-        $constancia->serie_mac = $request->serie_mac;
-        $constancia->correlativo_ti = $request->correlativo_ti;
-        $constancia->observaciones=$request->observaciones;
-        $constancia->nombre_empleado = $request->nombre_empleado;
-        $constancia->fecha_contratacion = $request->fecha_contratacion;
-        $constancia->puesto = $request->puesto;
-        $constancia->ubicacion = $request->ubicacion;
-        $constancia->identidad_empleado = $request->identidad_empleado;
-        $constancia->lugar_firma = $request->lugar_firma;
-        $constancia->fecha_firma = $request->fecha_firma;
+        // Usamos una transacción de Base de Datos por seguridad
+        DB::transaction(function () use ($request) {
+            
+            // 1. Buscamos al empleado con sus relaciones de puesto y departamento/ubicación
+            $empleado = Empleado::with(['puesto', 'departamento'])->findOrFail($request->empleado_id);
 
-       
-        // Firma colaborador
-if($request->hasFile('firma_colaborador')){
+            $constancia = new ResponsabilidadEquipo();
+            $constancia->numero_documento = $request->numero_documento;
+            $constancia->fecha = $request->fecha;
+            $constancia->empleado_id = $request->empleado_id;
 
-    $archivo = $request->file('firma_colaborador');
+            // 2. LLENADO AUTOMÁTICO DE CAMPOS EXIGIDOS POR TU BASE DE DATOS:
+            // Extraemos los datos dinámicos del empleado para congelarlos estáticamente en la constancia
+            $constancia->puesto = $empleado->puesto->nombre ?? 'Sin Puesto';
+            $constancia->ubicacion = $empleado->departamento->nombre ?? 'Sin Ubicación';
+            $constancia->identidad_empleado = $empleado->identidad ?? $empleado->codigo_empleado ?? 'N/A';
+            
+            
+            // Campos opcionales de la firma
+            $constancia->lugar_firma = $request->lugar_firma ?? 'Oficina TI';
+            $constancia->fecha_firma = $request->fecha_firma ?? $request->fecha;
+            $constancia->observacion = $request->observacion;
 
-    $nombreArchivo = time().'_colaborador.'.$archivo->getClientOriginalExtension();
+            // Procesar Firmas de archivos
+            $firmas = ['firma_colaborador', 'firma_entregadoTI', 'firma_autorizado'];
+            foreach ($firmas as $firma) {
+                if ($request->hasFile($firma)) {
+                    $archivo = $request->file($firma);
+                    $nombreArchivo = time() . '_' . $firma . '.' . $archivo->getClientOriginalExtension();
+                    $constancia->$firma = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+                }
+            }
 
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            // Aquí ya no fallará porque todas las columnas requeridas llevan datos válidos
+            $constancia->save();
 
-    $constancia->firma_colaborador = $ruta;
-}
+            // Guardar los múltiples equipos en la tabla intermedia 'detalle_constancias'
+        foreach ($request->equipos as $item) {
+            $constancia->equipos()->attach($item['id'], [
+                'estado_entrega' => $item['estado'],
+                'observacion'    => $item['obs'] ?? null // Opcional, acepta null
+            ]);
 
-// Firma jefe infraestructura
-if($request->hasFile('firma_entregadoTI')){
+            // Actualizar estado en el inventario de equipos
+            Equipo::where('id', $item['id'])->update(['estado' => 'Asignado']);
+        }
+        });
 
-    $archivo = $request->file('firma_entregadoTI');
-
-    $nombreArchivo = time().'_entregadoTI.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $constancia->firma_entregadoTI = $ruta;
-}
-
-// Firma autorizado
-if($request->hasFile('firma_autorizado')){
-
-    $archivo = $request->file('firma_autorizado');
-
-    $nombreArchivo = time().'_autorizado.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $constancia->firma_autorizado = $ruta;
-}
-     $constancia->save();
-        return redirect()->route('ResponsabilidadEquipos.index')->with('mensaje', 'Reporte técnico creado exitosamente.')
-        ->with('icono','success');
+        return redirect()->route('ResponsabilidadEquipos.index')
+            ->with('mensaje', 'Constancia registrada.') ->with('icono', 'success');;
+            
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show($id)
     {
-        $constancia = ResponsabilidadEquipo::findOrFail($id);
-
-    return view('admin.ResponsabilidadEquipos.show', compact('constancia'));
+        $constancia = ResponsabilidadEquipo::with(['empleado.puesto', 'empleado.departamento', 'equipos.tipo'])->findOrFail($id);
+        return view('admin.ResponsabilidadEquipos.show', compact('constancia'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit($id)
-    {
-        $constancia = ResponsabilidadEquipo::findOrFail($id);
 
-        return view('admin.ResponsabilidadEquipos.edit', compact('constancia')); // Ret
+
+    public function edit($id){
+
+        // Buscamos la constancia por su ID y cargamos la relación 'equipos' 
+    // junto con los campos de la tabla intermedia (pivot)
+    $constancia = ResponsabilidadEquipo::with(['equipos' => function($query) {
+        $query->withPivot('estado_entrega', 'observacion');
+    }])->findOrFail($id);
+
+    // Retornamos la vista pasándole la información de la constancia
+    return view('admin.ResponsabilidadEquipos.edit', compact('constancia'));
+
+    
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
-    {
 
-    request()->validate([
-        'numero_documento' => 'required',
-        'equipo' => 'required',
-        'cantidad' => 'required|integer',
-        'marca_modelo' => 'required',
-        'serie_mac' => 'required',
-        'correlativo_ti' => 'required',
-        
-        'nombre_empleado' => 'required',
-        'fecha_contratacion' => 'required|date',
-        "puesto" => 'required',
-        
-        'ubicacion' => 'required',
-        'identidad_empleado' => 'required',
-        'lugar_firma' => 'required',
-        'fecha_firma' => 'required|date',
-        'firma_colaborador' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        'firma_entregadoTI' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        'firma_autorizado' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        
+
+public function update(Request $request, $id)
+{
+    // 1. Validar los datos generales y el array de equipos
+    $request->validate([
+        'numero_documento'   => 'required|unique:responsabilidad_equipos,numero_documento,' . $id,
+        'fecha'              => 'required|date',
+        'lugar_firma'        => 'nullable|string',
+        'fecha_firma'        => 'nullable|date',
+        'observacion'        => 'nullable|string',
+        'equipos'            => 'required|array|min:1',
+        'equipos.*.id'       => 'required|exists:equipos,id',
+        'equipos.*.estado'   => 'required|string',
+        'equipos.*.obs'      => 'nullable|string',
+        'firma_colaborador'  => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'firma_entregadoTI'  => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'firma_autorizado'   => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
     ]);
+
+    // 2. Ejecutar todo dentro de una transacción por seguridad
+    DB::transaction(function () use ($request, $id) {
+        
+        // Buscar la constancia existente
         $constancia = ResponsabilidadEquipo::findOrFail($id);
+
+        // Actualizar datos generales del documento
         $constancia->numero_documento = $request->numero_documento;
-        $constancia->equipo = $request->equipo;
-        $constancia->cantidad = $request->cantidad;
-        $constancia->marca_modelo = $request->marca_modelo;
-        $constancia->serie_mac = $request->serie_mac;
-        $constancia->correlativo_ti = $request->correlativo_ti;
-        $constancia->observaciones=$request->observaciones;
-        $constancia->nombre_empleado = $request->nombre_empleado;
-        $constancia->fecha_contratacion = $request->fecha_contratacion;
-        $constancia->puesto = $request->puesto;
-        $constancia->ubicacion = $request->ubicacion;
-        $constancia->identidad_empleado = $request->identidad_empleado;
+        $constancia->fecha = $request->fecha;
         $constancia->lugar_firma = $request->lugar_firma;
         $constancia->fecha_firma = $request->fecha_firma;
-        $constancia->firma_colaborador = $request->firma_colaborador;
-        $constancia->firma_entregadoTI = $request->firma_entregadoTI;
-        $constancia->firma_autorizado = $request->firma_autorizado;
+        $constancia->observacion = $request->observacion;
 
+        // 3. Procesar nuevas firmas (Si suben una nueva, reemplaza la anterior)
+        $firmas = ['firma_colaborador', 'firma_entregadoTI', 'firma_autorizado'];
+        foreach ($firmas as $firma) {
+            if ($request->hasFile($firma)) {
+                // Opcional: Aquí podrías usar Storage::delete() para borrar la firma vieja si quisieras limpiar disco.
+                $archivo = $request->file($firma);
+                $nombreArchivo = time() . '_update_' . $firma . '.' . $archivo->getClientOriginalExtension();
+                $constancia->$firma = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            }
+        }
 
-if($request->hasFile('firma_colaborador')){
+        // Guardar cambios en la tabla principal
+        $constancia->save();
 
-    // borrar imagen anterior
-    if($constancia->firma_colaborador){
-        Storage::disk('public')->delete($constancia->firma_colaborador);
-    }
+        // 4. Tu lógica de actualización en la tabla intermedia (Pivot)
+        foreach ($request->equipos as $item) {
+            $constancia->equipos()->updateExistingPivot($item['id'], [
+                'estado_entrega' => $item['estado'],
+                'observacion'    => $item['obs'] ?? null // Recuerda que es opcional y acepta null
+            ]);
+        }
+    });
 
-    $archivo = $request->file('firma_colaborador');
-
-    $nombreArchivo = time().'_colaborador.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $constancia->firma_colaborador = $ruta;
+    // 5. Redireccionar al listado con mensaje de éxito
+    return redirect()->route('ResponsabilidadEquipos.index')
+        ->with('mensaje', 'Constancia actualizada')->with('icono', 'success');;
+        
 }
 
-// Actualizar firma de entregadoTI
-if($request->hasFile('firma_entregadoTI')){
-
-    if($constancia->firma_entregadoTI){
-        Storage::disk('public')->delete($constancia->firma_entregadoTI);
-    }
-
-    $archivo = $request->file('firma_entregadoTI');
-
-    $nombreArchivo = time().'_entregadoTI.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $constancia->firma_entregadoTI = $ruta;
-}
-if($request->hasFile('firma_autorizado')){
-
-    if($constancia->firma_autorizado){
-        Storage::disk('public')->delete($constancia->firma_autorizado);
-    }
-
-    $archivo = $request->file('firma_autorizado');
-
-    $nombreArchivo = time().'_autorizado.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $constancia->firma_autorizado = $ruta;
-}
- $constancia->save();
-        return redirect()->route('ResponsabilidadEquipos.index')
-        ->with('mensaje', 'Constancia actualizada exitosamente.')
-        ->with('icono','success');
 
 
-    }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy($id)
     {
-        $constancia = ResponsabilidadEquipo::findOrFail($id); // Busca la constancia de aceptación de equipo por su ID
-        $constancia->delete(); // Elimina la constancia de aceptación de equipo de la base de datos
-        return redirect()->route('ResponsabilidadEquipos.index')->with('success', 'Constancia de aceptación de equipo eliminada exitosamente.'); // Redirige a la vista de constancias
-           
+        $constancia = ResponsabilidadEquipo::findOrFail($id);
+        
+        // Liberar los equipos asociados antes de borrar
+        foreach($constancia->equipos as $equipo) {
+            $equipo->update(['estado' => 'Disponible']);
+        }
+
+        // Borrar archivos de firmas del storage
+        $firmas = ['firma_colaborador', 'firma_entregadoTI', 'firma_autorizado'];
+        foreach($firmas as $firma) {
+            if($constancia->$firma) { Storage::disk('public')->delete($constancia->$firma); }
+        }
+
+        $constancia->delete();
+        return redirect()->route('ResponsabilidadEquipos.index')->with('mensaje', 'Constancia eliminada.')->with('icono', 'success');;
     }
 
     public function pdf($id)
     {
-        $constancia = ResponsabilidadEquipo::findOrFail($id); // Busca la constancia de aceptación de equipo por su ID
-
-        $pdf = Pdf::loadView('admin.ResponsabilidadEquipos.pdf', compact('constancia')); // Carga la vista para el PDF y le pasa la constancia de aceptación de equipo
-
-        return $pdf->stream('constancia_aceptacion_equipo.pdf'); // Descarga el PDF generado con un nombre específico
-
-        }
+        $constancia = ResponsabilidadEquipo::with(['empleado.puesto', 'empleado.departamento', 'equipos.tipo'])->findOrFail($id);
+        $pdf = Pdf::loadView('admin.ResponsabilidadEquipos.pdf', compact('constancia'));
+        return $pdf->stream('constancia_' . $constancia->numero_documento . '.pdf');
+    }
 }

@@ -6,10 +6,8 @@
     {{-- Función para mostrar el encabezado del contenido --}} 
     <nav aria-label="breadcrumb" style="font-size: 18pt">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{url('/admin')}}" style="color:#17a2b8;">Home</a></li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/ResponsabilidadEquipos')}}" style="color:#17a2b8;">Constancias de entrega de equipos</a></li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/ReportesTecnicos')}}" style="color:#17a2b8;">Reportes técnicos  e incidencias</a></li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/inventario')}}" style="color:#17a2b8;">Inventario de equipos</a></li>
+            <li class="breadcrumb-item"><a href="{{url('/admin')}}" style="color:#17a2b8;"><i class="fas fa-home"></i> Home</a></li>
+   
         </ol>
     </nav>
     <hr>

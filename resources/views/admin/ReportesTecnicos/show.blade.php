@@ -3,12 +3,12 @@
 @section('title', 'Reportes técnicos')
 
 @section('content_header')
-<nav aria-label="breadcrumb" style="font-size: 18pt">
+<nav aria-label="breadcrumb" style="font-size: 15pt">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{url('/admin')}}" style="color:#17a2b8;">Home</a></li>
-        <li class="breadcrumb-item"><a href="{{url('/admin/ResponsabilidadEquipos')}}" style="color:#17a2b8;">Constancias de entrega de equipos</a></li>
-        <li class="breadcrumb-item"><a href="{{url('/admin/inventario')}}" style="color:#17a2b8;">Inventario de equipos</a></li>
-        <li class="breadcrumb-item active" style="color:#17a2b8;"> Datos de Reportes técnicos</li>
+        <li class="breadcrumb-item"><a href="{{ url('/admin') }}" style="color:#17a2b8;"><i class="fas fa-home"></i> Home</a></li>
+        <li class="breadcrumb-item"><a href="{{url('/admin/ReportesTecnicos')}}" style="color:#17a2b8;">Reportes tecnicos</a></li>
+        
+        <li class="breadcrumb-item active" > Datos de Reportes técnicos</li>
     </ol>
 </nav>
 @stop
@@ -44,7 +44,7 @@
                         <div class="form-group">
                             <label for="codigo_empleado" class="fa fa-address-card"> Código de empleado</label>
                             <input type="text" class="form-control" id="codigo_empleado" name="codigo_empleado"  
-                            placeholder="Ingrese el código de empleado sin espacios ni guiones" value={{ $reporteTecnico->codigo_empleado }} readonly>
+                            placeholder="Ingrese el código de empleado sin espacios ni guiones" value={{ $reporteTecnico->empleado->codigo_empleado }} readonly>
                                  
                             <!--VALIDACIONES-->
                         @error('codigo_empleado')
@@ -55,7 +55,7 @@
                         <div class="form-group">
                             <label for="nombre_empleado" class="fa fa-user"> Nombre de empleado</label>
                             <input type="text" class="form-control" id="nombre_empleado" name="nombre_empleado"  
-                            placeholder="Ingrese el nombre completo del empleado" value="{{ $reporteTecnico->nombre_empleado }}" readonly>
+                            placeholder="Ingrese el nombre completo del empleado" value="{{ $reporteTecnico->empleado->nombre }}" readonly>
                                  
                             <!--VALIDACIONES-->
                         @error('nombre_empleado')
@@ -64,9 +64,9 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="centro_costo" class="fa fa-university"> Centro de costo</label>
+                            <label for="centro_costo" class="fa fa-university"> Puestoo</label>
                             <input type="text" class="form-control" id="centro_costo" name="centro_costo" 
-                            placeholder="Ingrese el centro de costo" value="{{ $reporteTecnico->centro_costo }}" readonly>
+                            placeholder="Ingrese el centro de costo" value="{{ $reporteTecnico->empleado->puesto->nombre }}" readonly>
                                  
                             <!--VALIDACIONES-->
                         @error('centro_costo')
@@ -77,7 +77,7 @@
                         <div class="form-group">
                             <label for="departamento" class="fa fa-university"> Departamento</label>
                             <input type="text" class="form-control" id="departamento" name="departamento" 
-                            placeholder="Ingrese el departamento" value="{{ $reporteTecnico->departamento }}" readonly>
+                            placeholder="Ingrese el departamento" value="{{ $reporteTecnico->empleado->departamento->nombre }}" readonly>
                                  
                             <!--VALIDACIONES-->
                         @error('departamento')
@@ -85,16 +85,7 @@
                         @enderror
                         </div>
                         
-                        <div class="form-group">
-                            <label for="sociedad" class="fa fa-university"> Sociedad</label>
-                            <input type="text" class="form-control" id="sociedad" name="sociedad" 
-                            placeholder="Ingrese la sociedad" value="{{ $reporteTecnico->sociedad }}" readonly>
-                                
-                            <!--VALIDACIONES-->
-                        @error('sociedad')
-                          <small style="color: red;"> {{ $message }} </small>
-                        @enderror
-                        </div>
+                        
                     </div>
 
                     
@@ -103,7 +94,7 @@
                         <div class="form-group">
                             <label for="equipo" class="fa fa-laptop"> Equipo</label>
                             <input type="text" class="form-control" id="equipo" name="equipo" 
-                            placeholder="Ingrese el tipo de equipo (Ej: Laptop, Monitor, etc.)" value="{{ $reporteTecnico->equipo }}" readonly>
+                            placeholder="Ingrese el tipo de equipo (Ej: Laptop, Monitor, etc.)" value="{{ $reporteTecnico->equipo->tipo->nombre }}" readonly>
                             
                             <!--VALIDACIONES-->
                             @error('equipo')
@@ -114,7 +105,7 @@
                         <div class="form-group">
                             <label for="marca" class="fa fa-certificate"> Marca</label>
                             <input type="text" class="form-control" id="marca" name="marca" 
-                            placeholder="Ingrese la marca del equipo" value="{{ $reporteTecnico->marca }}" readonly>
+                            placeholder="Ingrese la marca del equipo" value="{{ $reporteTecnico->equipo->marca }}" readonly>
                            
                             <!--VALIDACIONES-->
                             @error('marca')
@@ -125,7 +116,7 @@
                         <div class="form-group">
                             <label for="modelo" class="fa fa-laptop"> Modelo</label>
                             <input type="text" class="form-control" id="modelo" name="modelo" 
-                            placeholder="Ingrese el modelo del equipo" value="{{ $reporteTecnico->modelo }}" readonly>
+                            placeholder="Ingrese el modelo del equipo" value="{{ $reporteTecnico->equipo->modelo }}" readonly>
                             
                             <!--VALIDACIONES-->
                             @error('modelo')
@@ -135,8 +126,8 @@
 
                         <div class="form-group">
                             <label for="serie" class="fa fa-credit-card"> Número de serie</label>
-                            <input type="text" class="form-control" id="erie" name="serie" 
-                            placeholder="Ingrese el número de serie del equipo" value="{{ $reporteTecnico->serie }}" readonly>
+                            <input type="text" class="form-control" id="serie" name="serie" 
+                            placeholder="Ingrese el número de serie del equipo" value="{{ $reporteTecnico->equipo->serie }}" readonly>
                             
                             <!--VALIDACIONES-->
                             @error('serie')
@@ -155,54 +146,34 @@
                             @enderror
                         </div>
 
-                        <div class="form-group">
-                            <label for="numero_activo" class="fa fa-credit-card"> Número de activo</label>
-                            <input type="text" class="form-control" id="numero_activo" name="numero_activo" 
-                            placeholder="Ingrese el número de activo" value="{{ $reporteTecnico->numero_activo }}" readonly>
-                            
-                            <!--VALIDACIONES-->
-                            @error('numero_activo')
-                                <small style="color: red;"> {{ $message }} </small>
-                            @enderror
-                        </div>
+                        
                     </div>
                 </div>
 
                 <hr>
 
                 <div class="row">
-    <div class="col-md-4">
-        <div class="form-group">
-            <label for="requiere_cambio" class="fa fa-exclamation-triangle">
-                ¿Requiere cambio?
-            </label>
-
-            <select class="form-control" id="requiere_cambio" name="requiere_cambio" disabled>
-                <option value="">Seleccione una opción</option>
-
-                <option value="Sí"
-                    {{ $reporteTecnico->requiere_cambio == 'Sí' ? 'selected' : '' }}>
-                    Sí
-                </option>
-
-                <option value="No"
-                    {{ $reporteTecnico->requiere_cambio == 'No' ? 'selected' : '' }}>
-                    No
-                </option>
-           </select>
-
-            <!--VALIDACIONES-->
-            @error('requiere_cambio')
-                <small style="color: red;"> {{ $message }} </small>
-            @enderror
-
+   <div class="col-md-4">
+    <div class="form-group">
+        <label><i class="fas fa-exclamation-circle text-info"></i> ¿Requiere cambio de Equipo?</label>
+        <div class="form-control-plaintext">
+            @if($reporteTecnico->requiere_cambio === 'SI')
+                <span class="badge badge-danger p-2" style="font-size: 11pt;">
+                     SI
+                </span>
+            @else
+                <span class="badge badge-success p-2" style="font-size: 11pt;">
+                     NO
+                </span>
+            @endif
         </div>
     </div>
+</div>
                     <div class="col-md-8">
                          <div class="form-group">
                             <label for="correlativo_ti" class="fa fa-credit-card"> Correlativo TI</label>
                             <input type="text" class="form-control" id="correlativo_ti" name="correlativo_ti" 
-                            placeholder="Ingrese el numero correlativo de TI" value="{{ $reporteTecnico->correlativo_ti }}" readonly>
+                            placeholder="Ingrese el numero correlativo de TI" value="{{ $reporteTecnico->equipo->correlativo_TI }}" readonly>
                             <!--VALIDACIONES-->
                             @error('correlativo_ti')
                                 <small style="color: red;"> {{ $message }} </small>
@@ -228,7 +199,7 @@
 <div class="row">
 
     <div class="col-md-6 text-center">
-        <label><b>Firma Jefe de Soporte</b></label><br>
+       <i class="fas fa-pen-nib "></i> <label><b>Firma Jefe de Soporte</b></label><br>
 
  @if($reporteTecnico->firma_jefesoporte)
 
@@ -245,7 +216,7 @@
     </div>
 
     <div class="col-md-6 text-center">
-        <label><b>Firma Jefe de Infraestructura</b></label><br>
+        <i class="fas fa-pen-nib "></i><label><b>Firma Jefe de Infraestructura</b></label><br>
 
         @if($reporteTecnico->firma_jefeinfraestructura)
 

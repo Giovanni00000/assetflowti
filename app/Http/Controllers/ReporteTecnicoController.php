@@ -1,226 +1,254 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\ReporteTecnico;
-use GrahamCampbell\ResultType\Success;
+use App\Models\Empleado;
+use App\Models\Equipo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class ReporteTecnicoController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Mostrar listado de reportes técnicos
      */
     public function index()
     {
-        $reportestecnicos = ReporteTecnico::all(); // Obtiene todos los reportes técnicos de la base de datos
-        return view('admin.ReportesTecnicos.index', compact('reportestecnicos')); // Pasa los reportes técnicos a la vista
-        //echo $reportesrecnicos; // prueba para visualizar los datos de la tabla de la base
+        // Obtener reportes con relaciones:
+        // empleado,equipo,tipo de equipo
+        $reportestecnicos = ReporteTecnico::with(['empleado', 'equipo.tipo'])->get();
+
+        // Retornar vista con datos
+        return view('admin.ReportesTecnicos.index', compact('reportestecnicos'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
+    
     public function create()
     {
-        return view('admin.ReportesTecnicos.create'); // Retorna la vista para crear un nuevo reporte técnico
+        // Obtener empleados (solo campos necesarios para select)
+        $empleados = Empleado::select('id', 'nombre', 'codigo_empleado')->get();
+
+        // Obtener equipos con su tipo relacionado
+        $equipos = Equipo::with('tipo')->get();
+
+        
+        return view('admin.ReportesTecnicos.create', compact('empleados', 'equipos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    
     public function store(Request $request)
     {
-       // return response()->json($request->all()); // Devuelve los datos recibidos en la solicitud como respuesta JSON (prueba para verificar los datos enviados desde el formulario)
-
-        request()->validate([
-            'fecha_reporte' => 'required|date',
-            'codigo_empleado' => 'required',
-            'nombre_empleado' => 'required',
-            'centro_costo' => 'required',
-            'departamento' => 'required',
-            'sociedad' => 'required',
-            'equipo' => 'required',
-            'marca' => 'required',
-            'modelo' => 'required',
-            'serie' => 'required',
-            'tecnico_responsable' => 'required',
-            'numero_activo' => 'required',
-            'requiere_cambio' => 'required',
-            'correlativo_ti' => 'required',
-             'firma_jefesoporte' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
-'firma_jefeinfraestructura' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
-            
-            
-
+        // Validación de datos del formulario
+        $request->validate([
+            'fecha_reporte'             => 'required|date',
+            'empleado_id'               => 'required|exists:empleados,id',
+            'equipo_id'                 => 'required|exists:equipos,id',
+            'tecnico_responsable'       => 'required|string|max:255',
+            'requiere_cambio'           => 'required|in:SI,NO',
+            'detalle_problema'          => 'required|string',
+            'detalle_solucion'          => 'required|string',
+            'firma_jefesoporte'         => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+            'firma_jefeinfraestructura' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
         ]);
-        $reportetecnico= new ReporteTecnico();
-        $reportetecnico->fecha_reporte = $request->fecha_reporte;
-        $reportetecnico->codigo_empleado = $request->codigo_empleado;
-        $reportetecnico->nombre_empleado = $request->nombre_empleado;
-        $reportetecnico->centro_costo = $request->centro_costo;
-        $reportetecnico->departamento = $request->departamento;
-        $reportetecnico->sociedad = $request->sociedad;
-        $reportetecnico->equipo = $request->equipo;
-        $reportetecnico->marca = $request->marca;
-        $reportetecnico->modelo = $request->modelo;
-        $reportetecnico->serie = $request->serie;
-        $reportetecnico->tecnico_responsable = $request->tecnico_responsable;
-        $reportetecnico->numero_activo = $request->numero_activo;
-        $reportetecnico->requiere_cambio = $request->requiere_cambio;
-        $reportetecnico->correlativo_ti = $request->correlativo_ti;
-        $reportetecnico->detalle_problema = $request->detalle_problema;
-        $reportetecnico->detalle_solucion = $request->detalle_solucion;
-        $reportetecnico->firma_jefesoporte = $request->firma_jefesoporte;
-        $reportetecnico->firma_jefeinfraestructura = $request->firma_jefeinfraestructura;
 
-            // Firma jefe soporte
-if($request->hasFile('firma_jefesoporte')){
+        // Se usa db::transaction para evitar datos inconsistentes
+        DB::transaction(function () use ($request) {
 
-    $archivo = $request->file('firma_jefesoporte');
+            // Crear instancia del modelo
+            $reportetecnico = new ReporteTecnico();
 
-    $nombreArchivo = time().'_jefesoporte.'.$archivo->getClientOriginalExtension();
+            // Asignacion de llaves foraneas
+            $reportetecnico->empleado_id = $request->empleado_id;
+            $reportetecnico->equipo_id   = $request->equipo_id;
 
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            // Datos principales del reporte
+            $reportetecnico->fecha_reporte       = $request->fecha_reporte;
+            $reportetecnico->tecnico_responsable = $request->tecnico_responsable;
+            $reportetecnico->requiere_cambio     = $request->requiere_cambio;
+            $reportetecnico->detalle_problema    = $request->detalle_problema;
+            $reportetecnico->detalle_solucion    = $request->detalle_solucion;
 
-    $reportetecnico->firma_jefesoporte = $ruta;
-}
+            /**
+             * Procesamiento de firma jefe de soporte
+             * Se guarda el archivo en storage/app/public/firmas
+             */
+            if ($request->hasFile('firma_jefesoporte')) {
+                $archivo = $request->file('firma_jefesoporte');
+                $nombreArchivo = time() . '_jefesoporte.' . $archivo->getClientOriginalExtension();
 
-// Firma jefe infraestructura
-if($request->hasFile('firma_jefeinfraestructura')){
+                $reportetecnico->firma_jefesoporte =
+                    $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            }
 
-    $archivo = $request->file('firma_jefeinfraestructura');
+            /**
+             * Procesamiento de firma jefe de infraestructura
+             */
+            if ($request->hasFile('firma_jefeinfraestructura')) {
+                $archivo = $request->file('firma_jefeinfraestructura');
+                $nombreArchivo = time() . '_jefeinfraestructura.' . $archivo->getClientOriginalExtension();
 
-    $nombreArchivo = time().'_jefeinfraestructura.'.$archivo->getClientOriginalExtension();
+                $reportetecnico->firma_jefeinfraestructura =
+                    $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            }
 
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            // Guardar reporte en base de datos
+            $reportetecnico->save();
 
-    $reportetecnico->firma_jefeinfraestructura = $ruta;
-}
-        $reportetecnico->save(); // Guarda el nuevo reporte técnico en la base de datos
-        // Redirige a la vista de listado de reportes técnicos después de guardar el nuevo reporte
+            /**
+             * Regla de negocio:
+             * Si el equipo requiere cambio, se marca como dañado
+             */
+            if ($request->requiere_cambio === 'SI') {
+                Equipo::where('id', $request->equipo_id)
+                    ->update(['estado' => 'Dañado']);
+            }
+        });
+
+        // Redirección con mensaje de éxito
         return redirect()->route('ReportesTecnicos.index')
-        ->with('mensaje', 'Reporte técnico creado exitosamente.')
-        ->with('icono','success'); // Redirige a la ruta de índice de reportes técnicos con un mensaje de éxito 
+            ->with('mensaje', 'Reporte técnico creado exitosamente.')
+            ->with('icono', 'success');
     }
 
     /**
-     * Display the specified resource.
+     * Mostrar un reporte técnico específico
      */
     public function show($id)
     {
-        $reporteTecnico = ReporteTecnico::findOrFail($id); // Busca el reporte técnico por su ID, si no lo encuentra, lanza una excepción
-        return view('admin.ReportesTecnicos.show', compact('reporteTecnico')); // Retorna la vista para mostrar los detalles del reporte técnico, pasando el reporte técnico encontrado
-        //return response()->json($reporteTecnico); // Devuelve el reporte técnico encontrado como respuesta JSON (prueba para verificar los datos obtenidos del reporte técnico específico)
-        }
+        // Buscar reporte con relaciones
+        $reporteTecnico = ReporteTecnico::with(['empleado', 'equipo.tipo'])
+            ->findOrFail($id);
+
+        return view('admin.ReportesTecnicos.show', compact('reporteTecnico'));
+    }
 
     /**
-     * Show the form for editing the specified resource.
+     * Mostrar formulario de edición
      */
     public function edit($id)
     {
-        $reporteTecnico = ReporteTecnico::findOrFail($id); // Busca el reporte técnico por su ID, si no lo encuentra, lanza una excepción
-        return view('admin.ReportesTecnicos.edit', compact('reporteTecnico')); // Retorna la vista para editar el reporte técnico, pasando el reporte técnico encontrado
+        // Buscar reporte
+        $reporteTecnico = ReporteTecnico::findOrFail($id);
+
+        // Listado de empleados y equipos para selects
+        $empleados = Empleado::select('id', 'nombre', 'codigo_empleado')->get();
+        $equipos   = Equipo::with('tipo')->get();
+
+        return view('admin.ReportesTecnicos.edit', compact(
+            'reporteTecnico',
+            'empleados',
+            'equipos'
+        ));
     }
 
     /**
-     * Update the specified resource in storage.
+     * Actualizar reporte técnico
      */
     public function update(Request $request, $id)
     {
-        request()->validate([
-            'fecha_reporte' => 'required|date',
-            'codigo_empleado' => 'required',
-            'nombre_empleado' => 'required',
-            'centro_costo' => 'required',
-            'departamento' => 'required',
-            'sociedad' => 'required',
-            'equipo' => 'required',
-            'marca' => 'required',
-            'modelo' => 'required',
-            'serie' => 'required',
-            'tecnico_responsable' => 'required',
-            'numero_activo' => 'required',
-            'requiere_cambio' => 'required',
-            'correlativo_ti' => 'required',
-            
+        // Validación igual que en store
+        $request->validate([
+            'fecha_reporte'             => 'required|date',
+            'empleado_id'               => 'required|exists:empleados,id',
+            'equipo_id'                 => 'required|exists:equipos,id',
+            'tecnico_responsable'       => 'required|string|max:255',
+            'requiere_cambio'           => 'required|in:SI,NO',
+            'detalle_problema'          => 'required|string',
+            'detalle_solucion'          => 'required|string',
+            'firma_jefesoporte'         => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+            'firma_jefeinfraestructura' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
         ]);
 
-        $reporteTecnico = ReporteTecnico::findOrFail($id); // Busca el reporte técnico por su ID, si no lo encuentra, lanza una excepción
-        $reporteTecnico->fecha_reporte = $request->fecha_reporte;
-        $reporteTecnico->codigo_empleado = $request->codigo_empleado;
-        $reporteTecnico->nombre_empleado = $request->nombre_empleado;
-        $reporteTecnico->centro_costo = $request->centro_costo;
-        $reporteTecnico->departamento = $request->departamento;
-        $reporteTecnico->sociedad = $request->sociedad;
-        $reporteTecnico->equipo = $request->equipo;
-        $reporteTecnico->marca = $request->marca;
-        $reporteTecnico->modelo = $request->modelo;
-        $reporteTecnico->serie = $request->serie;
-        $reporteTecnico->tecnico_responsable = $request->tecnico_responsable;
-        $reporteTecnico->numero_activo = $request->numero_activo;
-        $reporteTecnico->requiere_cambio = $request->requiere_cambio;
-        $reporteTecnico->correlativo_ti = $request->correlativo_ti;
-        $reporteTecnico->detalle_problema = $request->detalle_problema;
-        $reporteTecnico->detalle_solucion = $request->detalle_solucion;
+        // Transacción para actualización segura
+        DB::transaction(function () use ($request, $id) {
 
-         // Actualizar firma jefe soporte
-if($request->hasFile('firma_jefesoporte')){
+            // Buscar reporte existente
+            $reportetecnico = ReporteTecnico::findOrFail($id);
 
-    // borrar imagen anterior
-    if($reporteTecnico->firma_jefesoporte){
-        Storage::disk('public')->delete($reporteTecnico->firma_jefesoporte);
-    }
+            // Actualización de datos principales
+            $reportetecnico->empleado_id         = $request->empleado_id;
+            $reportetecnico->equipo_id           = $request->equipo_id;
+            $reportetecnico->fecha_reporte       = $request->fecha_reporte;
+            $reportetecnico->tecnico_responsable = $request->tecnico_responsable;
+            $reportetecnico->requiere_cambio     = $request->requiere_cambio;
+            $reportetecnico->detalle_problema    = $request->detalle_problema;
+            $reportetecnico->detalle_solucion    = $request->detalle_solucion;
 
-    $archivo = $request->file('firma_jefesoporte');
+            // Firma soporte (si se actualiza)
+            if ($request->hasFile('firma_jefesoporte')) {
+                $archivo = $request->file('firma_jefesoporte');
+                $nombreArchivo = time() . '_jefesoporte.' . $archivo->getClientOriginalExtension();
 
-    $nombreArchivo = time().'_jefesoporte.'.$archivo->getClientOriginalExtension();
+                $reportetecnico->firma_jefesoporte =
+                    $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            }
 
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            // Firma infraestructura (si se actualiza)
+            if ($request->hasFile('firma_jefeinfraestructura')) {
+                $archivo = $request->file('firma_jefeinfraestructura');
+                $nombreArchivo = time() . '_jefeinfraestructura.' . $archivo->getClientOriginalExtension();
 
-    $reporteTecnico->firma_jefesoporte = $ruta;
-}
+                $reportetecnico->firma_jefeinfraestructura =
+                    $archivo->storeAs('firmas', $nombreArchivo, 'public');
+            }
 
-// Actualizar firma jefe infraestructura
-if($request->hasFile('firma_jefeinfraestructura')){
+            // Guardar cambios
+            $reportetecnico->save();
 
-    if($reporteTecnico->firma_jefeinfraestructura){
-        Storage::disk('public')->delete($reporteTecnico->firma_jefeinfraestructura);
-    }
+            // Regla de negocio: marcar equipo dañado si aplica
+            if ($request->requiere_cambio === 'SI') {
+                Equipo::where('id', $request->equipo_id)
+                    ->update(['estado' => 'Dañado']);
+            }
+        });
 
-    $archivo = $request->file('firma_jefeinfraestructura');
-
-    $nombreArchivo = time().'_jefeinfraestructura.'.$archivo->getClientOriginalExtension();
-
-    $ruta = $archivo->storeAs('firmas', $nombreArchivo, 'public');
-
-    $reporteTecnico->firma_jefeinfraestructura = $ruta;
-}
-        $reporteTecnico->save();
         return redirect()->route('ReportesTecnicos.index')
-        ->with('mensaje', 'Reporte técnico creado exitosamente.')
-        ->with('icono','success');
-        // No se actualizan las firmas en esta función de actualización
-        //$reporteTecnico->firma_jefesoporte = null; // No se actual
+            ->with('mensaje', 'Reporte técnico actualizado exitosamente.')
+            ->with('icono', 'success');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Eliminar reporte técnico
      */
     public function destroy($id)
     {
-        $reporteTecnico = ReporteTecnico::findOrFail($id); // Busca el reporte técnico por su ID, si no lo encuentra, lanza una excepción
-        $reporteTecnico->delete(); // Elimina el reporte técnico de la base de datos
+        // Buscar reporte
+        $reporteTecnico = ReporteTecnico::findOrFail($id);
+
+        // Eliminar firma de soporte si existe
+        if ($reporteTecnico->firma_jefesoporte) {
+            Storage::disk('public')->delete($reporteTecnico->firma_jefesoporte);
+        }
+
+        // Eliminar firma de infraestructura si existe
+        if ($reporteTecnico->firma_jefeinfraestructura) {
+            Storage::disk('public')->delete($reporteTecnico->firma_jefeinfraestructura);
+        }
+
+        // Eliminar registro
+        $reporteTecnico->delete();
+
         return redirect()->route('ReportesTecnicos.index')
-        ->with('mensaje', 'Reporte técnico eliminado exitosamente.');
-        
+            ->with('mensaje', 'Reporte técnico eliminado exitosamente.')
+            ->with('icono', 'success');
     }
 
-public function pdf($id)
+    /**
+     * Generar PDF del reporte técnico
+     */
+    public function pdf($id)
     {
-        $reporteTecnico = ReporteTecnico::findOrFail($id); // Busca el reporte técnico por su ID, si no lo encuentra, lanza una excepción
-        $pdf = Pdf::loadView('admin.ReportesTecnicos.pdf', compact('reporteTecnico')); // Carga la vista para generar el PDF, pasando el reporte técnico encontrado
-        return $pdf->stream('ReporteTecnico.pdf'); // Descarga el PDF generado con un nombre basado en el ID del reporte técnico
+        // Obtener reporte con relaciones
+        $reporteTecnico = ReporteTecnico::with(['empleado', 'equipo.tipo'])
+            ->findOrFail($id);
+
+        // Generar PDF usando vista
+        $pdf = Pdf::loadView('admin.ReportesTecnicos.pdf', compact('reporteTecnico'));
+
+        // Descargar o visualizar PDF en navegador
+        return $pdf->stream('ReporteTecnico_' . $reporteTecnico->id . '.pdf');
     }
 }

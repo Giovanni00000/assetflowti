@@ -4,15 +4,7 @@
 
 @section('content_header')
     
-    <nav aria-label="breadcrumb" style="font-size: 18pt">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="{{url('/admin')}}" style="color:#17a2b8;" >Home</a> </li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/ResponsabilidadEquipos')}}" style="color:#17a2b8;">Constancias de entrega de equipos</a></li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/ReportesTecnicos')}}" style="color:#17a2b8;">Reportes tecnicos e incidencias</a></li>
-    <li class="breadcrumb-item"><a href="{{url('/admin/inventario')}}" style="color:#17a2b8;">Inventario de equipos</a></li>
-    
-  </ol>
-</nav>
+   
 @stop
 
 @section('content')
@@ -63,14 +55,54 @@
             </div>
         </div>
 
+        <div class="col-md-4">
+            <div class="card shadow-sm border-left-primary">
+                <div class="card-body text-center">
+                    <i class="fas fa-user fa-3x text-info mb-3"></i>
+                    <h5>Empleados</h5>
+                    <p class="text-muted">Agregar empleados</p>
+                    <a href="{{url('/admin/empleados')}}" class="btn btn-info btn-sm">
+                        Ir a módulo
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+          
+            <div class="card shadow-sm border-left-success">
+                <div class="card-body text-center">
+                    <i class="fas fa-clipboard-list fa-3x text-info mb-3"></i>
+                    <h5>Equipos</h5>
+                    <p class="text-muted">Gestión de de equipos</p>
+                    <a href="{{url('/admin/equipos')}}" class="btn btn-info btn-sm">
+                        Ir a módulo
+                    </a>
+                </div>
+            </div>
+
+        </div>
 
         <div class="col-md-4">
             <div class="card shadow-sm border-left-success">
                 <div class="card-body text-center">
+                    <i class="fas fa-university fa-3x text-info mb-3"></i>
+                    <h5>Departamentos</h5>
+                    <p class="text-muted">Departamentos y puestos</p>
+                    <a href="{{url('/admin/departamentos')}}" class="btn btn-info btn-sm">
+                        Ir a módulo
+                    </a>
+                </div>
+            </div>
+        </div>
+
+         <div class="col-md-4">
+            <div class="card shadow-sm border-left-success">
+                <div class="card-body text-center">
                     <i class="fas fa-clipboard-list fa-3x text-info mb-3"></i>
-                    <h5>Inventario</h5>
-                    <p class="text-muted">Gestión del inventario de equipos</p>
-                    <a href="{{url('/admin/inventario')}}" class="btn btn-info btn-sm">
+                    <h5>Inventario de bodega</h5>
+                    <p class="text-muted">Gestión del inventario de bodega</p>
+                    <a href="{{url('/admin/inventarios')}}" class="btn btn-info btn-sm">
                         Ir a módulo
                     </a>
                 </div>
@@ -96,6 +128,8 @@
                     <ul>
                         <li>Constancias de entrega de equipos</li>
                         <li>Registro de reportes técnicos o incidencias</li>
+                        <li>Registro de empleados o colaboradores</li>
+                        <li>Departamentos y puestos</li>
                         
                     </ul>
                 </div>

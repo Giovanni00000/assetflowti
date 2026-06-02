@@ -321,29 +321,15 @@ return [
         
         ['header' => 'Menú'],
         [
-            'text' => 'Constancias de aceptacion de equipos',
-            'url' => 'admin/ResponsabilidadEquipos',
-            'icon' => 'fas fa-fw fa-file',
+            'text' => 'INICIO',
+            'url' => 'admin/',
+            'icon' => 'fas fa-home',
             'classes' => 'bg-info text-white',
 
             
         ],
 
-        [
-            'text' => 'Reportes Tecnicos',
-            'url' => 'admin/ReportesTecnicos',
-            'icon' => 'fas fa-fw fa-file',
-            'classes' => 'bg-info text-white',
-
-            
-        ],
-
-        [
-            'text' => 'Inventario de equipos',
-            'url' => 'admin/inventario',
-            'icon' => 'fas fa-fw fa-list',
-            'classes' => 'bg-info text-white',
-        ],
+      
 
      
     ],

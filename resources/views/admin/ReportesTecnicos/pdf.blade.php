@@ -68,29 +68,30 @@
     <img src="{{ public_path('img/ladyleelogo.png') }}" width="150" style="display: block; margin: 0 auto 20px auto;">
 
 <div class="card">
-
+    {{--Se referencia a cada campo para poder mostrar los datos--}}
     <div class="header">
-        REPORTE TÉCNICO
+        <h3>Departamento de Tecnología de Información (TI)</h3>
+        
     </div>
+    <h3>REPORTE TÉCNICO</h3>
 
     <div class="row">
         <div class="col">
             <p><span class="label">Fecha:</span> {{ $reporteTecnico->fecha_reporte }}</p>
-            <p><span class="label">Código de empleado:</span> {{ $reporteTecnico->codigo_empleado }}</p>
-            <p><span class="label">Nombre del empleado:</span> {{ $reporteTecnico->nombre_empleado }}</p>
-            <p><span class="label">Centro de costo:</span> {{ $reporteTecnico->centro_costo }}</p>
-            <p><span class="label">Departamento:</span> {{ $reporteTecnico->departamento }}</p>
-            <p><span class="label">Sociedad:</span> {{ $reporteTecnico->sociedad }}</p>
+            <p><span class="label">Código de empleado:</span> {{ $reporteTecnico->empleado->codigo_empleado }}</p>
+            <p><span class="label">Nombre del empleado:</span> {{ $reporteTecnico->empleado->nombre_empleado ?? $reporteTecnico->empleado->nombre }}</p>
+            <p><span class="label">Puesto:</span> {{ $reporteTecnico->empleado->puesto->nombre ?? 'N/A' }}</p>
+            <p><span class="label">Departamento:</span> {{ $reporteTecnico->empleado->departamento->nombre ?? 'N/A' }}</p>
             <p><span class="label">Técnico responable:</span> {{ $reporteTecnico->tecnico_responsable }}</p>
         </div>
 
         <div class="col">
-            <p><span class="label">Equipo:</span> {{ $reporteTecnico->equipo }}</p>
-            <p><span class="label">Marca:</span> {{ $reporteTecnico->marca }}</p>
-            <p><span class="label">Modelo:</span> {{ $reporteTecnico->modelo }}</p>
-            <p><span class="label">Serie:</span> {{ $reporteTecnico->serie }}</p>
-            <p><span class="label">Activo:</span> {{ $reporteTecnico->numero_activo }}</p>
-            <p><span class="label">Correlativo TI:</span> {{ $reporteTecnico->correlativo_ti }}</p>
+            <p><span class="label">Equipo:</span> {{ $reporteTecnico->equipo->tipo->nombre }}</p>
+            <p><span class="label">Marca:</span> {{ $reporteTecnico->equipo->marca }}</p>
+            <p><span class="label">Modelo:</span> {{ $reporteTecnico->equipo->modelo }}</p>
+            <p><span class="label">Serie/MAC:</span> {{ $reporteTecnico->equipo->serie }}</p>
+            <p><span class="label">Activo:</span> {{ $reporteTecnico->equipo->numero_activo ?? 'N/A' }}</p>
+            <p><span class="label">Correlativo TI:</span> {{ $reporteTecnico->equipo->correlativo_TI }}</p>
         </div>
     </div>
 

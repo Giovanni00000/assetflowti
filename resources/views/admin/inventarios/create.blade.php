@@ -9,27 +9,7 @@
                 <a href="{{ url('/admin') }}" style="color:#17a2b8;">Home</a>
             </li>
 
-            <li class="breadcrumb-item">
-                <a href="{{ url('/admin/ResponsabilidadEquipos') }}" style="color:#17a2b8;">
-                    Constancias de entrega de equipos
-                </a>
-            </li>
-
-            <li class="breadcrumb-item">
-                <a href="{{ url('/admin/ReportesTecnicos') }}" style="color:#17a2b8;">
-                    Reportes técnicos e incidencias
-                </a>
-            </li>
-
-            <li class="breadcrumb-item">
-                <a href="{{ url('/admin/inventario') }}" style="color:#17a2b8;">
-                    Inventario de equipos
-                </a>
-            </li>
-
-            <li class="breadcrumb-item active" aria-current="page">
-                Agregar Equipo
-            </li>
+           
         </ol>
     </nav>
 
@@ -51,7 +31,7 @@
 
             <div class="card-body">
 
-                <form action="{{ url('/admin/inventario') }}" method="POST">
+                <form action="{{ url('/admin/inventarios') }}" method="POST">
                     @csrf
 
                     <div class="row">
@@ -406,7 +386,7 @@
 
                     <!-- BOTONES -->
                     <div class="form-group">
-                        <a href="{{ url('/admin/inventario') }}"
+                        <a href="{{ url('/admin/inventarios') }}"
                             class="btn btn-secondary">
                             Cancelar
                         </a>
