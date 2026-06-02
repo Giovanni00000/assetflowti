@@ -23,7 +23,7 @@ return new class extends Migration
 
     //$table->string('correlativo_ti');
     //ESTE CAMPO DE OBSERVACION ESTABA COMENTADO,LO DESCOMENTE PORQUE EN LA TABLA TENGO UN CAMPO CREADO MANUALMENTE
-    $table->string('observacion');
+    $table->string('observacion')->nullable();
      $table->foreignId('empleado_id')
                 ->constrained('empleados')
                 ->cascadeOnUpdate()
