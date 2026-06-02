@@ -26,7 +26,7 @@ class Inventario extends Model
         'Fin_Garantia',
         'Host_Name',
         'Empleado_Asignado',
-        'Equipo_Aquilado',
+        'Equipo_Alquilado',
         'Estado',
         'Mantenimiento_Por',
         'Fecha_Mantenimiento'
